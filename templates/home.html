@@ -1,0 +1,362 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skin Diseases Detector</title>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css">
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+        rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{% static 'home.css' %}">
+</head>
+
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg bg-body-tertiary" id="navbar">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">Skin Diseases</a>
+
+            <button class="navbar-toggler" type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#navbarSupportedContent">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse"
+                id="navbarSupportedContent">
+
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="{% url 'home' %}">Home</a>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="diseasesDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            Diseases
+                        </a>
+                        <ul class="dropdown-menu" aria-labelledby="diseasesDropdown">
+                            {% for disease_name, info in disease_info.items %}
+                            <li><a class="dropdown-item" href="#" onclick="showDiseaseInfo('{{ disease_name }}'); return false;">{{ disease_name }}</a></li>
+                            {% endfor %}
+                        </ul>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'about' %}">About</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'contact' %}">Contact</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#">Login</a>
+                    </li>
+                </ul>
+
+                <form class="d-flex" action="{% url 'home' %}" method="GET">
+                    <input class="form-control me-2" type="search"
+                        name="q"
+                        placeholder="Search diseases..."
+                        aria-label="Search">
+                    <button class="btn btn-outline-success"
+                        type="submit">Search</button>
+                </form>
+                
+                <!-- Dark Mode Toggle -->
+                <button class="dark-mode-toggle ms-2" id="darkModeToggle" onclick="toggleDarkMode()">
+                    <i class="fas fa-moon"></i>
+                    <span>Dark</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+
+    <!-- Hero Section -->
+    <!-- <section class="hero text-center py-5">
+        <div class="hero-content container">
+            <h1>AI-Powered Skin Disease Detection</h1>
+            <p>Upload an image and get instant AI analysis within seconds.</p>
+
+            <!-- Image Upload Form -->
+            <!-- <form method="POST" enctype="multipart/form-data"
+                class="mt-4">
+                {% csrf_token %}
+
+                <input type="file" name="image"
+                    class="form-control mb-3" required>
+
+                <button type="submit"
+                    class="btn btn-primary">
+                    Detect Disease
+                </button>
+            </form>
+        </div>
+    </section> -->
+
+<!-- Hero Section -->
+<section class="hero232">
+    <div class="hero-content container">
+        <h1>AI-Powered Skin Disease Detection</h1>
+        <p>Upload an image and get instant AI analysis within seconds.</p>
+
+        <form method="POST" enctype="multipart/form-data" class="mt-4">
+            {% csrf_token %}
+            <input type="file" name="image" class="form-control mb-3" required>
+            <button type="submit" class="btn btn-primary">
+                Detect Disease
+            </button>
+        </form>
+    </div>
+</section>
+
+
+    <!-- Result Panel -->
+    {% if prediction %}
+    <div class="container mt-5">
+        <div class="card shadow-lg p-4 border-success">
+            <h3 class="text-center text-success mb-4">
+                AI Detection Result
+            </h3>
+
+            <div class="row">
+                <div class="col-md-6 text-center">
+                    <h5>Uploaded Image</h5>
+                    <img src="{{ image_url }}"
+                        class="img-fluid rounded shadow"
+                        width="300">
+                </div>
+
+                <div class="col-md-6 text-center">
+                    <h5>Detected Disease</h5>
+                    <h2 class="text-danger">
+                        {{ prediction }}
+                    </h2>
+                    <p class="fs-5">
+                        Confidence:
+                        <strong>{{ confidence }}%</strong>
+                    </p>
+                    
+                    <!-- Download PDF Button -->
+                    <form action="{% url 'download_pdf' %}" method="POST" class="mt-3">
+                        {% csrf_token %}
+                        <input type="hidden" name="prediction" value="{{ prediction }}">
+                        <input type="hidden" name="confidence" value="{{ confidence }}">
+                        <input type="hidden" name="image_url" value="{{ image_url }}">
+                        <button type="submit" class="btn btn-danger">
+                            <i class="fas fa-file-pdf"></i> Download PDF Report
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+
+    <!-- Search Results Panel -->
+    {% if search_found %}
+    <div class="container mt-5">
+        <div class="card shadow-lg p-4 border-primary">
+            <h3 class="text-center text-primary mb-4">
+                Search Result: {{ search_query }}
+            </h3>
+
+            <div class="row">
+                <!-- Description -->
+                <div class="col-12 mb-4">
+                    <div class="card bg-light">
+                        <div class="card-body">
+                            <h5 class="card-title"><i class="fas fa-info-circle"></i> Description</h5>
+                            <p class="card-text">{{ search_result.description }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Symptoms -->
+                <div class="col-md-6 mb-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title"><i class="fas fa-stethoscope"></i> Symptoms</h5>
+                            <ul class="card-text">
+                                {% for symptom in search_result.symptoms %}
+                                <li>{{ symptom }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Risk Factors -->
+                <div class="col-md-6 mb-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title"><i class="fas fa-exclamation-triangle"></i> Risk Factors</h5>
+                            <ul class="card-text">
+                                {% for risk in search_result.risk_factors %}
+                                <li>{{ risk }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Treatment -->
+                <div class="col-12">
+                    <div class="card bg-success bg-opacity-10">
+                        <div class="card-body">
+                            <h5 class="card-title"><i class="fas fa-user-md"></i> Treatment</h5>
+                            <ul class="card-text">
+                                {% for treatment in search_result.treatment %}
+                                <li>{{ treatment }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Search Not Found Message -->
+    {% if search_found == False %}
+    <div class="container mt-5">
+        <div class="card shadow-lg p-4 border-warning">
+            <h3 class="text-center text-warning mb-4">
+                No Results Found
+            </h3>
+            <p class="text-center">
+                We couldn't find any disease matching "{{ search_query }}".<br>
+                Please try searching for one of these diseases:
+            </p>
+            <div class="text-center">
+                <span class="badge bg-primary m-1">Melanoma</span>
+                <span class="badge bg-primary m-1">Melanocytic Nevi</span>
+                <span class="badge bg-primary m-1">Basal Cell Carcinoma</span>
+                <span class="badge bg-primary m-1">Actinic Keratosis</span>
+                <span class="badge bg-primary m-1">Benign Keratosis</span>
+                <span class="badge bg-primary m-1">Dermatofibroma</span>
+                <span class="badge bg-primary m-1">Vascular Lesion</span>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+
+    <!-- How It Works -->
+    <div class="container mt-5">
+        <h2 class="text-center mb-4">How It Works</h2>
+
+        <div class="card-group">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h5 class="card-title">1️⃣ Upload Image</h5>
+                    <p class="card-text">
+                        Upload a clear image of the affected skin area.
+                    </p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-body text-center">
+                    <h5 class="card-title">2️⃣ AI Analysis</h5>
+                    <p class="card-text">
+                        Our deep learning CNN model analyzes the image.
+                    </p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-body text-center">
+                    <h5 class="card-title">3️⃣ Get Prediction</h5>
+                    <p class="card-text">
+                        Receive disease prediction and confidence score.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Disclaimer -->
+    <section class="disclaimer text-center mt-5 p-3 bg-light">
+        <p>
+            ⚠ This AI tool is not a medical diagnosis.
+            Please consult a certified dermatologist
+            for professional advice.
+        </p>
+    </section>
+
+
+    <!-- Footer Card -->
+    <div class="card text-center mt-4">
+        <div class="card-header">
+            Featured
+        </div>
+        <div class="card-body">
+            <h5 class="card-title">Skin Disease Detector</h5>
+            <p class="card-text">
+                Built with Django & AI
+            </p>
+            <p class="card-text">
+                Privacy Policy
+            </p>
+            <p class="card-text">
+                Contact - 6548484454854
+            </p>
+            <a href="#" class="btn btn-primary">
+                Go Home
+            </a>
+        </div>
+    </div>
+
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Disease Info JavaScript -->
+    <script src="{% static 'diseases_info.js' %}"></script>
+
+    <!-- Dark Mode Toggle Script -->
+    <script>
+        // Check for saved theme preference or default to dark
+        const currentTheme = localStorage.getItem('theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', currentTheme);
+        updateToggleButton(currentTheme);
+
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateToggleButton(newTheme);
+        }
+
+        function updateToggleButton(theme) {
+            const toggleBtn = document.getElementById('darkModeToggle');
+            const icon = toggleBtn.querySelector('i');
+            const text = toggleBtn.querySelector('span');
+            
+            if (theme === 'dark') {
+                icon.className = 'fas fa-moon';
+                text.textContent = 'Dark';
+            } else {
+                icon.className = 'fas fa-sun';
+                text.textContent = 'Light';
+            }
+        }
+    </script>
+
+</body>
+
+</html>
